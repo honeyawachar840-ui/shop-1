@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>shop rrk — 3D Online Catalog</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="bg-video-wrap">
+    <video id="bgVideo" autoplay loop muted playsinline preload="metadata"></video>
+  </div>
+  <div class="bg-overlay"></div>
+
+  <header>
+    <div class="brand">
+      <span id="storeName">shop rrk</span>
+      <span class="badge">Supabase Live</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-sky" id="btnScrollStudio">Add Product Zone</button>
+      <button type="button" id="btnOpenSettings">WhatsApp &amp; Video</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <section id="adminStudio" class="admin-studio">
+      <div class="studio-head">
+        <h2 id="studioTitle">Product Add Karne Ki Jagah (Owner Only)</h2>
+        <div id="lockedControls" class="lock-row">
+          <input id="adminEmail" type="email" placeholder="Owner Email" />
+          <input id="adminPassword" type="password" placeholder="Owner Password" />
+          <button type="button" class="btn-primary" id="btnUnlock">Login</button>
+        </div>
+        <div id="unlockedControls" class="lock-row" style="display:none;">
+          <button type="button" class="btn-danger" id="btnLock">Logout</button>
+        </div>
+      </div>
+
+      <div id="studioFormWrap" style="display:none;">
+        <div class="studio-form">
+          <input id="pId" type="hidden" />
+          <input id="pName" type="text" placeholder="Product Name *" />
+          <input id="pSku" type="text" placeholder="SKU / Code (e.g. POP-101)" />
+          <input id="pCategory" type="text" placeholder="Category (e.g. Wall Panels)" />
+          <input id="pPrice" type="number" min="0" step="0.01" placeholder="Price (₹) *" />
+          <input id="pStock" type="number" min="0" placeholder="Stock Qty" value="50" />
+          <input id="pPhotoUrl" type="url" class="span-2" placeholder="Ya Image URL paste karein (optional)" />
+          <button type="button" id="btnResetForm">Reset</button>
+
+          <div class="upload-box span-full">
+            <img id="pPreview" class="preview-thumb" alt="Preview" />
+            <div style="flex:1;min-width:200px;">
+              <label for="pPhotoFile" style="font-size:0.84rem;color:var(--accent-2);display:block;margin-bottom:6px;">
+                Phone Camera / Gallery se Photo Add Karein (Auto-Compressed):
+              </label>
+              <input id="pPhotoFile" type="file" accept="image/*" capture="environment" />
+            </div>
+          </div>
+
+          <textarea id="pDesc" class="span-full" rows="2" placeholder="Product description / size / material..."></textarea>
+
+          <div class="span-full" style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="saveBtn" class="btn-primary">+ Save Product Online</button>
+            <button type="button" class="btn-sky" id="btnOpenBulk">Bulk Import (JSON)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <input id="searchInput" type="search" placeholder="Search products by name or SKU..." />
+      <select id="categoryFilter">
+        <option value="">All Categories</option>
+      </select>
+      <button type="button" class="btn-primary" id="btnQuickAdd">+ Add</button>
+    </section>
+  </div>
+
+  <main>
+    <div class="stats">
+      <span id="countLabel">Loading...</span>
+      <span id="adminStatus">Public View</span>
+    </div>
+    <div id="productGrid" class="grid"></div>
+    <div id="pagination" class="pagination"></div>
+  </main>
+
+  <div class="cart-bar">
+    <div>
+      <strong id="cartCount">0 items</strong> · <span id="cartTotal">₹0</span>
+    </div>
+    <button type="button" class="btn-primary" id="btnOpenCart">Order on WhatsApp</button>
+  </div>
+
+  <div id="bulkModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Bulk Import Products (JSON Array)</h3>
+      <p style="color:var(--muted);font-size:0.84rem;">
+        Example: <code>[{"name":"Item 1","price":299,"category":"Home"}]</code>
+      </p>
+      <div class="form-grid">
+        <textarea id="bulkJson" rows="7" placeholder='[{"name":"Panel A","sku":"P1","category":"POP","price":499,"stock":20}]'></textarea>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-primary" id="btnImportBulk">Import Now</button>
+          <button type="button" data-close="bulkModal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="cartModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Your Order Cart</h3>
+      <div id="cartItems"></div>
+      <div class="form-grid" style="margin-top:12px;">
+        <input id="custName" type="text" placeholder="Customer Name" />
+        <input id="custAddress" type="text" placeholder="Delivery Address / City" />
+        <button type="button" class="btn-primary" id="btnSendWhatsApp">Send Order to WhatsApp</button>
+        <button type="button" class="btn-danger" id="btnClearCart">Clear Cart</button>
+        <button type="button" data-close="cartModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Store, WhatsApp &amp; 3D Video Settings</h3>
+      <div class="form-grid">
+        <input id="cfgStoreName" type="text" placeholder="Store Name" />
+        <input id="cfgPhone" type="tel" placeholder="WhatsApp Number (e.g. 918080227647)" />
+        <input id="cfgVideo" type="url" placeholder="3D Background Video (.mp4) URL (optional)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-primary" id="btnSaveSettings">Save Online</button>
+          <button type="button" id="btnExportJson">Export JSON</button>
+          <button type="button" data-close="settingsModal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+2. style.css
+CSS
+:root {
+  --bg: #070b14;
+  --card: rgba(15, 23, 42, 0.84);
+  --glass: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.16);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #22c55e;
+  --accent-2: #38bdf8;
+  --danger: #ef4444;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  overflow-x: hidden;
+}
+
+.bg-video-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.25), transparent 50%),
+    radial-gradient(circle at 80% 75%, rgba(34, 197, 94, 0.18), transparent 55%),
+    #070b14;
+}
+
+.bg-video-wrap video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.2) contrast(1.08) brightness(0.55);
+}
+
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(7, 11, 20, 0.55) 0%, rgba(7, 11, 20, 0.88) 100%);
+  backdrop-filter: blur(2px);
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: rgba(7, 11, 20, 0.85);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.brand span.badge {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--accent-2);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button, .btn {
+  border: 1px solid var(--border);
+  background: var(--glass);
+  color: var(--text);
+  padding: 9px 13px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #052e16;
+  border-color: transparent;
+}
+
+.btn-sky {
+  background: var(--accent-2);
+  color: #082f49;
+  border-color: transparent;
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.container {
+  max-width: 1280px;
+  margin: 14px auto 0;
+  padding: 0 16px;
+}
+
+.admin-studio {
+  background: var(--card);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
+  backdrop-filter: blur(14px);
+}
+
+.studio-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.studio-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.lock-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.lock-row input {
+  width: 180px;
+}
+
+.studio-form {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .studio-form {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .studio-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+.span-full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .span-2 {
+    grid-column: span 1;
+  }
+}
+
+.upload-box {
+  border: 1.5px dashed rgba(56, 189, 248, 0.55);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(2, 6, 23, 0.55);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.preview-thumb {
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #0f172a;
+  border: 1px solid var(--border);
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.88);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 680px) {
+  .toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .toolbar input {
+    grid-column: 1 / -1;
+  }
+}
+
+main {
+  max-width: 1280px;
+  margin: 0 auto 90px;
+  padding: 0 16px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  backdrop-filter: blur(12px);
+}
+
+.add-slot-card {
+  border: 2px dashed rgba(34, 197, 94, 0.65);
+  background: rgba(20, 83, 45, 0.22);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 250px;
+  padding: 16px;
+  cursor: pointer;
+}
+
+.add-slot-card .plus {
+  font-size: 2.4rem;
+  line-height: 1;
+  color: #4ade80;
+  font-weight: 800;
+}
+
+.card img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #0f172a;
+}
+
+.card-body {
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.cat {
+  font-size: 0.7rem;
+  color: var(--accent-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.desc {
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.price {
+  font-weight: 800;
+  font-size: 1rem;
+  color: #86efac;
+}
+
+.stock {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.card-actions button {
+  flex: 1;
+  padding: 8px;
+  font-size: 0.8rem;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  padding: 14px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.form-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.cart-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(92vw, 560px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+3. app.js
+JavaScript
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const BUCKET = 'product-photos';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const defaultConfig = {
+  storeName: 'shop rrk',
+  whatsapp: '918080227647',
+  videoUrl: ''
+};
+
+let config = { ...defaultConfig };
+let products = [];
+let cart = [];
+let sessionUser = null;
+let currentPage = 1;
+const PAGE_SIZE = 24;
+let currentPhotoPreview = '';
+let pendingFile = null;
+
+function applyConfig() {
+  const isAdmin = Boolean(sessionUser);
+  document.getElementById('storeName').textContent = config.storeName;
+  document.getElementById('cfgStoreName').value = config.storeName;
+  document.getElementById('cfgPhone').value = config.whatsapp;
+  document.getElementById('cfgVideo').value = config.videoUrl || '';
+
+  const video = document.getElementById('bgVideo');
+  if (config.videoUrl && config.videoUrl !== 'none') {
+    if (video.src !== config.videoUrl) {
+      video.src = config.videoUrl;
+      video.load();
+      video.play().catch(() => {});
+    }
+  } else {
+    video.removeAttribute('src');
+    video.load();
+  }
+
+  document.getElementById('lockedControls').style.display = isAdmin ? 'none' : 'flex';
+  document.getElementById('unlockedControls').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('studioFormWrap').style.display = isAdmin ? 'block' : 'none';
+  document.getElementById('adminStatus').textContent = isAdmin
+    ? `Owner Active: ${sessionUser.email}`
+    : 'Public View — Sabko online products dikhenge';
+}
+
+async function fetchStoreConfig() {
+  const { data } = await supabase
+    .from('store_settings')
+    .select('store_name, whatsapp, video_url')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (data) {
+    config = {
+      storeName: data.store_name || defaultConfig.storeName,
+      whatsapp: (data.whatsapp || defaultConfig.whatsapp).replace(/\D/g, ''),
+      videoUrl: data.video_url || ''
+    };
+  }
+  applyConfig();
+}
+
+async function saveSettings() {
+  if (!sessionUser) return alert('Sirf Owner settings badal sakta hai.');
+  const nextConfig = {
+    id: 1,
+    store_name: document.getElementById('cfgStoreName').value.trim() || defaultConfig.storeName,
+    whatsapp: (document.getElementById('cfgPhone').value.trim() || defaultConfig.whatsapp).replace(/\D/g, ''),
+    video_url: document.getElementById('cfgVideo').value.trim()
+  };
+
+  const { error } = await supabase.from('store_settings').upsert(nextConfig);
+  if (error) return alert('Settings save error: ' + error.message);
+
+  config = {
+    storeName: nextConfig.store_name,
+    whatsapp: nextConfig.whatsapp,
+    videoUrl: nextConfig.video_url
+  };
+  applyConfig();
+  closeModal('settingsModal');
+}
+
+function scrollToStudio() {
+  document.getElementById('adminStudio').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!sessionUser) document.getElementById('adminEmail').focus();
+  else document.getElementById('pName').focus();
+}
+
+async function loginOwner() {
+  const email = document.getElementById('adminEmail').value.trim();
+  const password = document.getElementById('adminPassword').value;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return alert('Login failed: ' + error.message);
+  document.getElementById('adminPassword').value = '';
+}
+
+async function logoutOwner() {
+  await supabase.auth.signOut();
+  resetStudioForm();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function compressFile(file, maxW = 900, quality = 0.78) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxW / bitmap.width);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+}
+
+async function handlePhotoUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  pendingFile = await compressFile(file);
+  currentPhotoPreview = URL.createObjectURL(pendingFile);
+  document.getElementById('pPreview').src = currentPhotoPreview;
+}
+
+function resetStudioForm() {
+  ['pId', 'pName', 'pSku', 'pCategory', 'pPrice', 'pDesc', 'pPhotoUrl'].forEach((k) => {
+    document.getElementById(k).value = '';
+  });
+  document.getElementById('pStock').value = 50;
+  document.getElementById('pPhotoFile').value = '';
+  document.getElementById('pPreview').src = '';
+  currentPhotoPreview = '';
+  pendingFile = null;
+  document.getElementById('studioTitle').textContent = 'Product Add Karne Ki Jagah (Owner Only)';
+  document.getElementById('saveBtn').textContent = '+ Save Product Online';
+}
+
+function editProductInStudio(id) {
+  if (!sessionUser) return alert('Pehle Owner login karein.');
+  const p = products.find((x) => String(x.id) === String(id));
+  if (!p) return;
+  document.getElementById('pId').value = p.id;
+  document.getElementById('pName').value = p.name;
+  document.getElementById('pSku').value = p.sku || '';
+  document.getElementById('pCategory').value = p.category || '';
+  document.getElementById('pPrice').value = p.price;
+  document.getElementById('pStock').value = p.stock ?? 50;
+  document.getElementById('pDesc').value = p.description || '';
+  document.getElementById('pPhotoUrl').value = p.photo || '';
+  currentPhotoPreview = p.photo || '';
+  pendingFile = null;
+  document.getElementById('pPreview').src = currentPhotoPreview;
+  document.getElementById('studioTitle').textContent = 'Edit Product';
+  document.getElementById('saveBtn').textContent = 'Update Product';
+  scrollToStudio();
+}
+
+async function uploadToStorage(blob) {
+  const path = `products/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
+    contentType: 'image/jpeg',
+    upsert: false
+  });
+  if (error) throw error;
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+async function saveProduct() {
+  if (!sessionUser) return alert('Sirf Owner product add kar sakta hai.');
+  const existingId = document.getElementById('pId').value;
+  const name = document.getElementById('pName').value.trim();
+  const price = parseFloat(document.getElementById('pPrice').value);
+  if (!name || Number.isNaN(price)) return alert('Name aur Price zaroori hai.');
+
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.disabled = true;
+
+  try {
+    let photoUrl = document.getElementById('pPhotoUrl').value.trim() || currentPhotoPreview;
+    if (pendingFile) {
+      photoUrl = await uploadToStorage(pendingFile);
+    }
+    if (!photoUrl) {
+      photoUrl = 'https://via.placeholder.com/400x400/0f172a/38bdf8?text=Product';
+    }
+
+    const payload = {
+      name,
+      sku: document.getElementById('pSku').value.trim(),
+      category: document.getElementById('pCategory').value.trim() || 'General',
+      price,
+      stock: parseInt(document.getElementById('pStock').value || '0', 10),
+      description: document.getElementById('pDesc').value.trim(),
+      photo: photoUrl
+    };
+
+    const query = existingId
+      ? supabase.from('products').update(payload).eq('id', existingId)
+      : supabase.from('products').insert(payload);
+
+    const { error } = await query;
+    if (error) throw error;
+
+    resetStudioForm();
+    await fetchProducts();
+  } catch (err) {
+    alert('Save error: ' + err.message);
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
+async function importBulkProducts() {
+  if (!sessionUser) return;
+  try {
+    const list = JSON.parse(document.getElementById('bulkJson').value);
+    if (!Array.isArray(list)) throw new Error('Must be JSON array');
+    const rows = list.map((item, i) => ({
+      name: item.name || `Item ${i + 1}`,
+      sku: item.sku || `SKU-${1000 + i}`,
+      category: item.category || 'General',
+      price: Number(item.price) || 0,
+      stock: Number(item.stock ?? 20),
+      description: item.description || item.desc || '',
+      photo: item.photo || 'https://via.placeholder.com/400x400/0f172a/38bdf8?text=Product'
+    }));
+
+    const { error } = await supabase.from('products').insert(rows);
+    if (error) throw error;
+
+    closeModal('bulkModal');
+    await fetchProducts();
+  } catch (e) {
+    alert('Import failed: ' + e.message);
+  }
+}
+
+async function deleteProduct(id) {
+  if (!sessionUser) return;
+  if (!confirm('Delete this product?')) return;
+  const { error } = await supabase.from('products').delete().eq('id', id);
+  if (error) return alert('Delete failed: ' + error.message);
+  await fetchProducts();
+}
+
+async function fetchProducts() {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(2000);
+
+  if (error) {
+    document.getElementById('countLabel').textContent = 'Load error: ' + error.message;
+    return;
+  }
+  products = data || [];
+  refreshCategories();
+  renderProducts(currentPage);
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(products, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'products-backup.json';
+  a.click();
+}
+
+function refreshCategories() {
+  const select = document.getElementById('categoryFilter');
+  const current = select.value;
+  const cats = [...new Set(products.map((p) => p.category).filter(Boolean))].sort();
+  select.innerHTML = '<option value="">All Categories</option>' + cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  select.value = current;
+}
+
+function escapeHtml(str = '') {
+  return String(str).replace(/[&<>"']/g, (m) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function renderProducts(page = 1) {
+  const isAdmin = Boolean(sessionUser);
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const cat = document.getElementById('categoryFilter').value;
+
+  const filtered = products.filter((p) => {
+    const matchCat = !cat || p.category === cat;
+    const matchQ = !q || (p.name || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  currentPage = Math.min(Math.max(1, page), totalPages);
+  const slice = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  document.getElementById('countLabel').textContent = `${filtered.length} matching / ${products.length} online products`;
+
+  const addSlot = isAdmin && currentPage === 1
+    ? `<article class="card add-slot-card" id="gridAddSlot">
+         <div class="plus">+</div>
+         <div style="font-weight:700;margin-top:6px;">Add New Product</div>
+         <div style="font-size:0.78rem;color:#bbf7d0;">Tap to fill form</div>
+       </article>`
+    : '';
+
+  const cardsHtml = slice.map((p) => `
+    <article class="card">
+      <img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+      <div class="card-body">
+        <div class="cat">${escapeHtml(p.category || 'General')}</div>
+        <div class="title">${escapeHtml(p.name)}</div>
+        <div class="desc">${escapeHtml(p.description || '')}</div>
+        <div class="price-row">
+          <span class="price">₹${Number(p.price).toLocaleString('en-IN')}</span>
+          <span class="stock">Stock: ${p.stock ?? 0}</span>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn-primary" data-add="${p.id}">Add</button>
+          ${isAdmin ? `
+            <button type="button" data-edit="${p.id}">Edit</button>
+            <button type="button" class="btn-danger" data-del="${p.id}">Del</button>
+          ` : ''}
+        </div>
+      </div>
+    </article>
+  `).join('');
+
+  const grid = document.getElementById('productGrid');
+  grid.innerHTML = (addSlot + cardsHtml) || '<p style="color:var(--muted);">Koi product nahi mila.</p>';
+
+  grid.querySelector('#gridAddSlot')?.addEventListener('click', scrollToStudio);
+  grid.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => addToCart(b.dataset.add)));
+  grid.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => editProductInStudio(b.dataset.edit)));
+  grid.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => deleteProduct(b.dataset.del)));
+
+  const pag = document.getElementById('pagination');
+  pag.innerHTML = totalPages > 1 ? `
+    <button type="button" id="prevPg" ${currentPage <= 1 ? 'disabled' : ''}>Prev</button>
+    <span>Page ${currentPage} / ${totalPages}</span>
+    <button type="button" id="nextPg" ${currentPage >= totalPages ? 'disabled' : ''}>Next</button>
+  ` : '';
+  pag.querySelector('#prevPg')?.addEventListener('click', () => renderProducts(currentPage - 1));
+  pag.querySelector('#nextPg')?.addEventListener('click', () => renderProducts(currentPage + 1));
+}
+
+function addToCart(id) {
+  const p = products.find((x) => String(x.id) === String(id));
+  if (!p) return;
+  const existing = cart.find((x) => String(x.id) === String(id));
+  if (existing) existing.qty += 1;
+  else cart.push({ id: p.id, name: p.name, price: p.price, sku: p.sku || '', qty: 1 });
+  updateCartBar();
+}
+
+function updateCartBar() {
+  const count = cart.reduce((s, x) => s + x.qty, 0);
+  const total = cart.reduce((s, x) => s + x.qty * x.price, 0);
+  document.getElementById('cartCount').textContent = `${count} items`;
+  document.getElementById('cartTotal').textContent = `₹${total.toLocaleString('en-IN')}`;
+}
+
+function openCartModal() {
+  const wrap = document.getElementById('cartItems');
+  if (!cart.length) {
+    wrap.innerHTML = '<p style="color:var(--muted);">Cart khali hai.</p>';
+  } else {
+    wrap.innerHTML = cart.map((x, i) => `
+      <div class="cart-item">
+        <div><strong>${escapeHtml(x.name)}</strong><br><small style="color:var(--muted);">₹${x.price} × ${x.qty}</small></div>
+        <div>
+          <button type="button" data-qty="${i}:-1">-</button>
+          <button type="button" data-qty="${i}:1">+</button>
+        </div>
+      </div>
+    `).join('');
+    wrap.querySelectorAll('[data-qty]').forEach((btn) => {
+      const [idx, d] = btn.dataset.qty.split(':').map(Number);
+      btn.addEventListener('click', () => changeQty(idx, d));
+    });
+  }
+  openModal('cartModal');
+}
+
+function changeQty(idx, delta) {
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  updateCartBar();
+  openCartModal();
+}
+
+function clearCart() {
+  cart = [];
+  updateCartBar();
+  openCartModal();
+}
+
+function sendWhatsAppOrder() {
+  if (!cart.length) return alert('Pehle cart mein product add karein.');
+  const name = document.getElementById('custName').value.trim() || 'Customer';
+  const addr = document.getElementById('custAddress').value.trim() || 'Not provided';
+  const lines = cart.map((x, i) => `${i + 1}. ${x.name} (${x.sku || 'N/A'}) x${x.qty} = ₹${x.price * x.qty}`);
+  const total = cart.reduce((s, x) => s + x.qty * x.price, 0);
+  const msg = [
+    `New Order - ${config.storeName}`,
+    `Name: ${name}`,
+    `Address: ${addr}`,
+    '--- Products ---',
+    ...lines,
+    `Total: ₹${total}`
+  ].join('\n');
+
+  window.open(`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+}
+
+// Event bindings
+document.getElementById('btnScrollStudio').addEventListener('click', scrollToStudio);
+document.getElementById('btnQuickAdd').addEventListener('click', scrollToStudio);
+document.getElementById('btnOpenSettings').addEventListener('click', () => { applyConfig(); openModal('settingsModal'); });
+document.getElementById('btnUnlock').addEventListener('click', loginOwner);
+document.getElementById('btnLock').addEventListener('click', logoutOwner);
+document.getElementById('btnResetForm').addEventListener('click', resetStudioForm);
+document.getElementById('pPhotoFile').addEventListener('change', handlePhotoUpload);
+document.getElementById('pPhotoUrl').addEventListener('input', (e) => {
+  currentPhotoPreview = e.target.value.trim();
+  pendingFile = null;
+  document.getElementById('pPreview').src = currentPhotoPreview;
+});
+document.getElementById('saveBtn').addEventListener('click', saveProduct);
+document.getElementById('btnOpenBulk').addEventListener('click', () => {
+  if (!sessionUser) return alert('Pehle Owner login karein.');
+  openModal('bulkModal');
+});
+document.getElementById('btnImportBulk').addEventListener('click', SQLBulkCheck());
+document.getElementById('btnOpenCart').addEventListener('click', openCartModal);
+document.getElementById('btnSendWhatsApp').addEventListener('click', sendWhatsAppOrder);
+document.getElementById('btnClearCart').addEventListener('click', clearCart);
+document.getElementById('btnSaveSettings').addEventListener('click', saveSettings);
+document.getElementById('btnExportJson').addEventListener('click', exportJSON);
+document.getElementById('searchInput').addEventListener('input', () => renderProducts(1));
+document.getElementById('categoryFilter').addEventListener('change', () => renderProducts(1));
+
+function SQLBulkCheck() {
+  return importBulkProducts;
+}
+
+document.querySelectorAll('[data-close]').forEach((btn) => {
+  btn.addEventListener('click', () => closeModal(btn.dataset.close));
+});
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  sessionUser = session?.user || null;
+  applyConfig();
+  renderProducts(currentPage);
+});
+
+const { data: initialSession } = await supabase.auth.getSession();
+sessionUser = initialSession?.session?.user || null;
+applyConfig();
+updateCartBar();
+await fetchStoreConfig();
+await fetchProducts();
+Settings Table SQL (ek baar SQL Editor me chalayein)
+SQL
+create table if not exists public.store_settings (
+  id integer primary key,
+  store_name text not null default 'shop rrk',
+  whatsapp text not null default '918080227647',
+  video_url text default ''
+);
+
+insert into public.store_settings (id, store_name, whatsapp, video_url)
+values (1, 'shop rrk', '918080227647', '')
+on conflict (id) do nothing;
+
+alter table public.store_settings enable row level security;
+
+create policy "public_read_settings"
+on public.store_settings for select to anon, authenticated using (true);
+
+create policy "owner_write_settings"
+on public.store_settings for all to authenticated using (true) with check (true);
